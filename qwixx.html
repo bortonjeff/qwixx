@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Qwixx</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0f172a; --card: #1e293b; --border: #334155;
+  --text: #f1f5f9; --muted: #94a3b8; --accent: #ef4444;
+  --red: #ef4444; --yellow: #ca8a04; --green: #16a34a; --blue: #2563eb;
+}
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* ── SETUP ── */
+#setup { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; padding:20px; }
+.setup-box { background:var(--card); border-radius:20px; padding:36px; max-width:460px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+.game-title { text-align:center; font-size:3.5rem; font-weight:900; letter-spacing:8px; margin-bottom:6px; background:linear-gradient(90deg,#ef4444,#eab308,#22c55e,#3b82f6); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.setup-sub { text-align:center; color:var(--muted); font-size:.8rem; letter-spacing:3px; text-transform:uppercase; margin-bottom:28px; }
+.lbl { font-size:.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; text-align:center; }
+.count-btns { display:flex; gap:8px; justify-content:center; margin-bottom:28px; }
+.count-btn { width:52px; height:52px; border-radius:50%; border:2px solid var(--border); background:transparent; color:var(--muted); font-size:1.3rem; font-weight:700; cursor:pointer; transition:all .2s; }
+.count-btn:hover { border-color:var(--accent); color:var(--text); }
+.count-btn.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+.player-list { margin-bottom:28px; }
+.player-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.pdot { width:13px; height:13px; border-radius:50%; flex-shrink:0; }
+.player-row input { flex:1; padding:10px 14px; border-radius:10px; border:1.5px solid var(--border); background:var(--bg); color:var(--text); font-size:.95rem; outline:none; transition:border-color .2s; }
+.player-row input:focus { border-color:var(--accent); }
+.rules-toggle { background:none; border:none; color:var(--muted); font-size:.82rem; cursor:pointer; margin-bottom:12px; text-decoration:underline; display:block; margin:0 auto 12px; }
+.rules-box { background:rgba(255,255,255,.04); border-radius:10px; padding:12px 14px; margin-bottom:20px; font-size:.8rem; color:var(--muted); line-height:1.6; display:none; }
+.rules-box strong { color:var(--text); }
+.btn-start { width:100%; padding:14px; border-radius:12px; border:none; background:var(--accent); color:#fff; font-size:1.1rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; cursor:pointer; transition:opacity .2s,transform .2s; }
+.btn-start:hover { opacity:.88; transform:translateY(-2px); }
+
+/* ── GAME ── */
+#game { display:none; flex-direction:column; max-width:880px; margin:0 auto; padding:14px; min-height:100vh; }
+.g-header { background:var(--card); border-radius:14px; padding:14px 18px; margin-bottom:12px; }
+.g-topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+.turn-badge { font-size:.95rem; font-weight:700; background:var(--accent); padding:6px 16px; border-radius:20px; }
+.phase-hint { font-size:.78rem; color:var(--muted); text-align:right; max-width:200px; }
+.dice-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.die { width:48px; height:48px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.45rem; font-weight:900; flex-shrink:0; transition:transform .15s; }
+.die-w { background:#e2e8f0; color:#1e293b; }
+.die-r { background:#ef4444; color:#fff; }
+.die-y { background:#eab308; color:#fff; }
+.die-g { background:#22c55e; color:#fff; }
+.die-b { background:#3b82f6; color:#fff; }
+.sep { color:var(--muted); font-size:1.2rem; }
+.ws-badge { background:rgba(255,255,255,.07); border-radius:8px; padding:4px 12px; font-size:.82rem; color:var(--muted); }
+
+/* ── SCORECARDS ── */
+.cards-area { display:flex; flex-direction:column; gap:12px; margin-bottom:12px; }
+.scorecard { background:var(--card); border-radius:14px; padding:14px 16px; border:2px solid transparent; transition:border-color .2s; }
+.scorecard.is-active { border-color:var(--accent); }
+.scorecard.is-deciding { border-color:#fbbf24; }
+.sc-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.sc-name { font-weight:700; display:flex; align-items:center; gap:7px; }
+.sc-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.sc-pts { font-size:.78rem; color:var(--muted); margin-left:4px; }
+.sc-pens { display:flex; align-items:center; gap:5px; font-size:.73rem; color:var(--muted); }
+.pen-box { width:22px; height:22px; border:1.5px solid var(--red); border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:.65rem; color:var(--red); }
+.pen-box.used { background:var(--red); color:#fff; }
+.score-row { display:flex; align-items:center; gap:4px; margin-bottom:5px; padding:3px 5px; border-radius:8px; }
+.color-bar { width:6px; border-radius:3px; align-self:stretch; min-height:28px; flex-shrink:0; }
+.cells-wrap { display:flex; gap:3px; flex:1; flex-wrap:wrap; }
+.cell { flex:1; min-width:22px; max-width:44px; height:32px; border-radius:6px; border:1.5px solid rgba(255,255,255,.1); background:rgba(255,255,255,.03); display:flex; align-items:center; justify-content:center; font-size:.72rem; font-weight:700; color:rgba(255,255,255,.4); position:relative; cursor:default; transition:all .12s; user-select:none; }
+.cell.marked { border-color:rgba(255,255,255,.45); background:rgba(255,255,255,.1); }
+.cell.marked::after { content:'✕'; position:absolute; font-size:1rem; color:#fff; font-weight:900; }
+.cell.marked > span { opacity:0; }
+.cell.lit { cursor:pointer; border-color:#fbbf24 !important; background:rgba(251,191,36,.15) !important; color:#fbbf24 !important; animation:glow 1.2s infinite; }
+.cell.lit:hover { transform:scale(1.12); }
+@keyframes glow { 0%,100%{box-shadow:0 0 5px rgba(251,191,36,.3)} 50%{box-shadow:0 0 12px rgba(251,191,36,.7)} }
+.cell.past { opacity:.22; }
+.cell.endnum { border-width:2px; }
+.row-locked { flex:1; text-align:center; color:var(--muted); font-size:.74rem; padding:6px; }
+
+/* ── ACTIONS ── */
+.actions { background:var(--card); border-radius:14px; padding:14px 18px; position:sticky; bottom:12px; box-shadow:0 -6px 24px rgba(0,0,0,.4); }
+.act-msg { text-align:center; font-size:.88rem; color:var(--muted); margin-bottom:12px; min-height:1.3em; }
+.act-btns { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+.btn { padding:10px 22px; border-radius:10px; border:none; font-size:.9rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; cursor:pointer; transition:all .15s; }
+.btn:hover { opacity:.85; transform:translateY(-1px); }
+.btn-p { background:var(--accent); color:#fff; }
+.btn-s { background:rgba(255,255,255,.08); color:var(--text); border:1.5px solid var(--border); }
+.btn-w { background:#b45309; color:#fff; }
+.btn-ok { background:#059669; color:#fff; }
+
+/* ── END ── */
+#endscreen { display:none; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; padding:20px; }
+.end-box { background:var(--card); border-radius:20px; padding:36px; max-width:580px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+.end-trophy { text-align:center; font-size:3rem; margin-bottom:6px; }
+.end-winner { text-align:center; font-size:2rem; font-weight:900; color:#fbbf24; margin-bottom:4px; }
+.end-sub { text-align:center; color:var(--muted); font-size:.85rem; margin-bottom:28px; }
+.score-tbl { width:100%; border-collapse:collapse; font-size:.87rem; margin-bottom:24px; }
+.score-tbl th { padding:8px 10px; text-align:left; color:var(--muted); font-weight:600; border-bottom:1px solid var(--border); }
+.score-tbl td { padding:8px 10px; border-bottom:1px solid rgba(255,255,255,.04); }
+.score-tbl .tot { font-weight:900; color:#fbbf24; }
+@media(max-width:480px){ .cell{min-width:17px;font-size:.62rem;height:28px} .die{width:38px;height:38px;font-size:1.1rem} }
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="setup">
+  <div class="setup-box">
+    <div class="game-title">QWIXX</div>
+    <div class="setup-sub">Dice Rolling Game · 2–5 Players</div>
+    <div class="lbl">Number of Players</div>
+    <div class="count-btns">
+      <button class="count-btn" onclick="setN(2)">2</button>
+      <button class="count-btn" onclick="setN(3)">3</button>
+      <button class="count-btn" onclick="setN(4)">4</button>
+      <button class="count-btn" onclick="setN(5)">5</button>
+    </div>
+    <div class="player-list" id="player-list"></div>
+    <button class="rules-toggle" onclick="toggleRules()">How to play ▾</button>
+    <div class="rules-box" id="rules-box">
+      <strong>Goal:</strong> Cross off as many numbers as possible.<br>
+      <strong>Each turn:</strong> The active player rolls 6 dice (2 white + 4 colored).<br>
+      <strong>White phase:</strong> ALL players may cross off the <em>white sum</em> in any one row.<br>
+      <strong>Color phase:</strong> Only the active player may also cross off a <em>white + color die</em> sum in that color's row.<br>
+      <strong>Rows:</strong> Red &amp; Yellow go 2→12 (left to right). Green &amp; Blue go 12→2. You must always cross off numbers to the right of your last mark.<br>
+      <strong>Locking:</strong> Mark the last number in a row (needs 5+ prior marks) to lock it — worth an extra point.<br>
+      <strong>Penalties:</strong> Active player must mark at least one thing per turn or take a −5 penalty. 4 penalties ends the game.<br>
+      <strong>Game ends</strong> when 2 rows are locked or any player has 4 penalties. Most points wins!
+    </div>
+    <button class="btn-start" onclick="startGame()">Start Game</button>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game">
+  <div class="g-header">
+    <div class="g-topbar">
+      <div class="turn-badge" id="turn-badge">—</div>
+      <div class="phase-hint" id="phase-hint">Roll the dice</div>
+    </div>
+    <div class="dice-row">
+      <div class="die die-w" id="dw1">?</div>
+      <div class="die die-w" id="dw2">?</div>
+      <span class="sep">+</span>
+      <div class="die die-r" id="dr">?</div>
+      <div class="die die-y" id="dy">?</div>
+      <div class="die die-g" id="dg">?</div>
+      <div class="die die-b" id="db">?</div>
+      <span class="ws-badge" id="wsbadge" style="display:none">—</span>
+    </div>
+  </div>
+  <div class="cards-area" id="cards-area"></div>
+  <div class="actions">
+    <div class="act-msg" id="act-msg">—</div>
+    <div class="act-btns" id="act-btns"></div>
+  </div>
+</div>
+
+<!-- END -->
+<div id="endscreen">
+  <div class="end-box">
+    <div class="end-trophy">🏆</div>
+    <div class="end-winner" id="end-winner">—</div>
+    <div class="end-sub">Winner!</div>
+    <table class="score-tbl" id="end-tbl"></table>
+    <button class="btn btn-p" style="width:100%;font-size:1rem" onclick="location.reload()">Play Again</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ── Constants ──────────────────────────────────────────────────────────────
+const ROWS = [
+  { id:'r', label:'Red',    bg:'#ef4444', nums:[2,3,4,5,6,7,8,9,10,11,12] },
+  { id:'y', label:'Yellow', bg:'#ca8a04', nums:[2,3,4,5,6,7,8,9,10,11,12] },
+  { id:'g', label:'Green',  bg:'#16a34a', nums:[12,11,10,9,8,7,6,5,4,3,2] },
+  { id:'b', label:'Blue',   bg:'#2563eb', nums:[12,11,10,9,8,7,6,5,4,3,2] },
+];
+const PCOLS = ['#ef4444','#f59e0b','#10b981','#818cf8','#ec4899'];
+const tri = n => n*(n+1)/2; // triangular score
+
+// ── Setup ──────────────────────────────────────────────────────────────────
+let nP = 2;
+
+function setN(n) {
+  nP = n;
+  document.querySelectorAll('.count-btn').forEach((b,i) => b.classList.toggle('on', i+2===n));
+  buildInputs();
+}
+
+function buildInputs() {
+  const el = document.getElementById('player-list');
+  el.innerHTML = '';
+  for (let i = 0; i < nP; i++) {
+    const d = document.createElement('div');
+    d.className = 'player-row';
+    d.innerHTML = `<div class="pdot" style="background:${PCOLS[i]}"></div>
+      <input type="text" id="pn${i}" value="Player ${i+1}" placeholder="Player ${i+1}">`;
+    el.appendChild(d);
+  }
+}
+
+function toggleRules() {
+  const rb = document.getElementById('rules-box');
+  const bt = document.querySelector('.rules-toggle');
+  const open = rb.style.display === 'block';
+  rb.style.display = open ? 'none' : 'block';
+  bt.textContent = open ? 'How to play ▾' : 'How to play ▴';
+}
+
+setN(2);
+
+function startGame() {
+  const names = [];
+  for (let i = 0; i < nP; i++) {
+    const v = document.getElementById(`pn${i}`).value.trim();
+    names.push(v || `Player ${i+1}`);
+  }
+  initGame(names);
+}
+
+// ── Game State ─────────────────────────────────────────────────────────────
+let G;
+
+function initGame(names) {
+  G = {
+    players: names.map(name => ({
+      name,
+      marks: ROWS.map(() => Array(11).fill(false)),
+      penalties: 0,
+    })),
+    locked:   [false, false, false, false],
+    lockedBy: [-1, -1, -1, -1],
+    turn:  0,           // active player
+    phase: 'roll',      // 'roll' | 'white' | 'color'
+    dice:  null,
+    wdi:   0,           // white-decide player index
+    hitWhite: false,    // active player marked white sum
+    hitColor: false,    // active player marked color combo
+  };
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('game').style.display = 'flex';
+  render();
+}
+
+// ── Pure Helpers ───────────────────────────────────────────────────────────
+const d6  = () => Math.ceil(Math.random() * 6);
+const ws  = () => G.dice.w1 + G.dice.w2;
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function toRgba(hex, a) {
+  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+// Index of rightmost marked cell for player pi, row ri
+function rightmost(pi, ri) {
+  const m = G.players[pi].marks[ri];
+  for (let i = 10; i >= 0; i--) if (m[i]) return i;
+  return -1;
+}
+
+// Can player pi mark cell ci in row ri?
+function canMark(pi, ri, ci) {
+  if (G.locked[ri]) return false;
+  if (G.players[pi].marks[ri][ci]) return false;
+  if (ci <= rightmost(pi, ri)) return false;
+  if (ci === 10 && G.players[pi].marks[ri].filter(Boolean).length < 5) return false;
+  return true;
+}
+
+// Valid white-sum options for player pi
+function whiteOpts(pi) {
+  const s = ws(), opts = [];
+  ROWS.forEach((row, ri) => {
+    const ci = row.nums.indexOf(s);
+    if (ci !== -1 && canMark(pi, ri, ci)) opts.push({ri, ci});
+  });
+  return opts;
+}
+
+// Valid white+color options for active player
+function colorOpts() {
+  const ap = G.turn;
+  const cd = [G.dice.r, G.dice.y, G.dice.g, G.dice.b];
+  const opts = [];
+  [G.dice.w1, G.dice.w2].forEach(w => {
+    ROWS.forEach((row, ri) => {
+      const s = w + cd[ri];
+      const ci = row.nums.indexOf(s);
+      if (ci !== -1 && canMark(ap, ri, ci) && !opts.find(o => o.ri===ri && o.ci===ci))
+        opts.push({ri, ci});
+    });
+  });
+  return opts;
+}
+
+// ── State Mutations ────────────────────────────────────────────────────────
+function doMark(pi, ri, ci) {
+  G.players[pi].marks[ri][ci] = true;
+  if (ci === 10 && !G.locked[ri]) {
+    G.locked[ri]   = true;
+    G.lockedBy[ri] = pi;
+  }
+  checkEnd();
+}
+
+function checkEnd() {
+  const locks = G.locked.filter(Boolean).length;
+  const maxPen = Math.max(...G.players.map(p => p.penalties));
+  if (locks >= 2 || maxPen >= 4) G.phase = 'end';
+}
+
+function calcScore(pi) {
+  let tot = 0;
+  G.players[pi].marks.forEach((row, ri) => {
+    let n = row.filter(Boolean).length;
+    if (G.lockedBy[ri] === pi) n++;  // lock icon counts as extra mark
+    tot += tri(n);
+  });
+  return tot - G.players[pi].penalties * 5;
+}
+
+// ── Phase Actions ──────────────────────────────────────────────────────────
+function doRoll() {
+  if (G.phase !== 'roll') return;
+  G.dice = { w1:d6(), w2:d6(), r:d6(), y:d6(), g:d6(), b:d6() };
+  G.hitWhite = false; G.hitColor = false;
+  G.phase = 'white'; G.wdi = 0;
+  render();
+}
+
+function markWhite(ri) {
+  const pi = G.wdi;
+  const ci = ROWS[ri].nums.indexOf(ws());
+  if (ci === -1 || !canMark(pi, ri, ci)) return;
+  doMark(pi, ri, ci);
+  if (G.phase === 'end') { render(); return; }
+  if (pi === G.turn) G.hitWhite = true;
+  advanceWhite();
+}
+
+function passWhite() { advanceWhite(); }
+
+function advanceWhite() {
+  G.wdi++;
+  if (G.wdi >= G.players.length) G.phase = 'color';
+  render();
+}
+
+function markColor(ri, ci) {
+  if (!canMark(G.turn, ri, ci)) return;
+  doMark(G.turn, ri, ci);
+  G.hitColor = true;
+  if (G.phase === 'end') { render(); return; }
+  endTurn();
+}
+
+function passColor() {
+  // If active player made no marks at all → take penalty
+  if (!G.hitWhite && !G.hitColor) {
+    G.players[G.turn].penalties++;
+    checkEnd();
+  }
+  if (G.phase === 'end') { render(); return; }
+  endTurn();
+}
+
+function takePenalty() {
+  G.players[G.turn].penalties++;
+  checkEnd();
+  if (G.phase === 'end') { render(); return; }
+  endTurn();
+}
+
+function endTurn() {
+  G.turn = (G.turn + 1) % G.players.length;
+  G.phase = 'roll';
+  render();
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+function render() {
+  if (G.phase === 'end') { showEnd(); return; }
+
+  const ap = G.players[G.turn];
+  const isWhite = G.phase === 'white';
+  const isColor = G.phase === 'color';
+  const decidingPi = isWhite ? G.wdi : (isColor ? G.turn : -1);
+
+  // Turn badge
+  document.getElementById('turn-badge').textContent = `${ap.name}'s Turn`;
+
+  // Dice display
+  if (G.dice) {
+    ['w1','w2','r','y','g','b'].forEach(k => {
+      const el = document.getElementById('d'+k);
+      if (el) el.textContent = G.dice[k];
+    });
+    const wb = document.getElementById('wsbadge');
+    wb.style.display = 'inline';
+    wb.textContent = `White sum: ${ws()}`;
+  } else {
+    ['w1','w2','r','y','g','b'].forEach(k => {
+      const el = document.getElementById('d'+k);
+      if (el) el.textContent = '?';
+    });
+    document.getElementById('wsbadge').style.display = 'none';
+  }
+
+  // Phase hint
+  const hints = {
+    roll:  'Roll the dice to start your turn',
+    white: `White dice phase — ${G.players[G.wdi]?.name ?? ''} deciding`,
+    color: `Color phase — ${ap.name}'s bonus pick`,
+  };
+  document.getElementById('phase-hint').textContent = hints[G.phase] || '';
+
+  // Valid move sets
+  let validMoves = [];
+  if (isWhite && decidingPi >= 0) {
+    validMoves = whiteOpts(decidingPi).map(({ri,ci}) => ({pi:decidingPi, ri, ci}));
+  } else if (isColor) {
+    validMoves = colorOpts().map(({ri,ci}) => ({pi:G.turn, ri, ci}));
+  }
+
+  renderCards(validMoves, decidingPi);
+  renderActions(validMoves);
+}
+
+function renderCards(validMoves, decidingPi) {
+  const area = document.getElementById('cards-area');
+  area.innerHTML = '';
+
+  G.players.forEach((p, pi) => {
+    const card = document.createElement('div');
+    card.className = 'scorecard' +
+      (pi === G.turn ? ' is-active' : '') +
+      (pi === decidingPi && G.phase === 'white' ? ' is-deciding' : '');
+
+    card.innerHTML = `<div class="sc-head">
+      <div class="sc-name">
+        <div class="sc-dot" style="background:${PCOLS[pi]}"></div>
+        ${esc(p.name)}<span class="sc-pts">${calcScore(pi)} pts</span>
+      </div>
+      <div class="sc-pens">
+        <span style="margin-right:4px">Penalties:</span>
+        ${[0,1,2,3].map(i=>`<div class="pen-box${i<p.penalties?' used':''}">✕</div>`).join('')}
+      </div>
+    </div>`;
+
+    ROWS.forEach((row, ri) => {
+      const rowDiv = document.createElement('div');
+      rowDiv.className = 'score-row';
+      rowDiv.style.background = toRgba(row.bg, 0.08);
+
+      const bar = document.createElement('div');
+      bar.className = 'color-bar';
+      bar.style.background = row.bg;
+      rowDiv.appendChild(bar);
+
+      if (G.locked[ri]) {
+        const lbl = document.createElement('div');
+        lbl.className = 'row-locked';
+        lbl.innerHTML = `🔒 <em>Locked</em>`;
+        rowDiv.appendChild(lbl);
+        card.appendChild(rowDiv);
+        return;
+      }
+
+      const wrap = document.createElement('div');
+      wrap.className = 'cells-wrap';
+      const rm = rightmost(pi, ri);
+
+      row.nums.forEach((num, ci) => {
+        const cell = document.createElement('div');
+        cell.className = 'cell' + (ci === 10 ? ' endnum' : '');
+        if (ci === 10) cell.style.borderColor = row.bg;
+
+        const marked = p.marks[ri][ci];
+        const isValid = validMoves.some(v => v.pi === pi && v.ri === ri && v.ci === ci);
+        const isPast  = ci < rm && !marked;
+
+        if (marked)                          cell.classList.add('marked');
+        else if (isValid && pi===decidingPi) cell.classList.add('lit');
+        else if (isPast)                     cell.classList.add('past');
+
+        const sp = document.createElement('span');
+        sp.textContent = num;
+        cell.appendChild(sp);
+
+        if (isValid && pi === decidingPi) {
+          if (G.phase === 'white') cell.onclick = () => markWhite(ri);
+          if (G.phase === 'color') cell.onclick = () => markColor(ri, ci);
+        }
+
+        wrap.appendChild(cell);
+      });
+
+      rowDiv.appendChild(wrap);
+      card.appendChild(rowDiv);
+    });
+
+    area.appendChild(card);
+  });
+}
+
+function renderActions(validMoves) {
+  const msg  = document.getElementById('act-msg');
+  const btns = document.getElementById('act-btns');
+  btns.innerHTML = '';
+
+  const ap = G.players[G.turn];
+  const mkBtn = (txt, cls, fn) => {
+    const b = document.createElement('button');
+    b.className = `btn ${cls}`; b.textContent = txt; b.onclick = fn;
+    btns.appendChild(b);
+  };
+
+  if (G.phase === 'roll') {
+    msg.textContent = `${ap.name}, roll the dice!`;
+    mkBtn('🎲 Roll Dice', 'btn-p', doRoll);
+
+  } else if (G.phase === 'white') {
+    const dp = G.players[G.wdi];
+    const hasOpts = validMoves.length > 0;
+    msg.textContent = hasOpts
+      ? `${dp.name}: tap a glowing number (${ws()}) to mark it, or pass`
+      : `${dp.name}: no valid moves for white sum (${ws()}).`;
+    mkBtn(hasOpts ? 'Pass / Skip' : 'Continue →', 'btn-s', passWhite);
+
+  } else if (G.phase === 'color') {
+    const hasOpts = validMoves.length > 0;
+
+    if (!G.hitWhite && !hasOpts) {
+      // No valid moves at all — must take penalty
+      msg.textContent = `No valid moves! ${ap.name} must take a penalty (−5).`;
+      mkBtn('Take Penalty −5', 'btn-w', takePenalty);
+
+    } else if (!G.hitWhite && hasOpts) {
+      // Didn't mark white, but can still use color die
+      msg.textContent = `${ap.name}: tap a glowing cell (white + color die), or take a penalty.`;
+      mkBtn('Take Penalty −5', 'btn-w', passColor);
+
+    } else {
+      // Already marked white, color bonus is optional
+      msg.textContent = hasOpts
+        ? `${ap.name}: optionally tap a glowing cell (white + color die), or end your turn.`
+        : `${ap.name}: no color bonus available. End your turn.`;
+      mkBtn(hasOpts ? 'Skip Bonus / Done' : 'End Turn', 'btn-s', passColor);
+    }
+  }
+}
+
+// ── End Screen ─────────────────────────────────────────────────────────────
+function showEnd() {
+  document.getElementById('game').style.display = 'none';
+  document.getElementById('endscreen').style.display = 'flex';
+
+  const results = G.players.map((p, pi) => {
+    const rowScores = ROWS.map((_, ri) => {
+      let n = p.marks[ri].filter(Boolean).length;
+      if (G.lockedBy[ri] === pi) n++;
+      return tri(n);
+    });
+    return { name: p.name, rowScores, penPts: p.penalties * 5, total: calcScore(pi) };
+  }).sort((a, b) => b.total - a.total);
+
+  document.getElementById('end-winner').textContent = results[0].name;
+
+  const tbl = document.getElementById('end-tbl');
+  tbl.innerHTML = `<thead><tr>
+    <th>Player</th>
+    ${ROWS.map(r=>`<th style="color:${r.bg}">${r.label}</th>`).join('')}
+    <th>Penalties</th>
+    <th style="color:#fbbf24">Total</th>
+  </tr></thead><tbody>${results.map((r,i)=>`<tr>
+    <td>${i===0?'🏆 ':''}${esc(r.name)}</td>
+    ${r.rowScores.map(s=>`<td>${s}</td>`).join('')}
+    <td style="color:#ef4444">−${r.penPts}</td>
+    <td class="tot">${r.total}</td>
+  </tr>`).join('')}</tbody>`;
+}
+</script>
+</body>
+</html>
